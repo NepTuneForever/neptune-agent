@@ -110,13 +110,7 @@ TOOLS = [
     }
 ]
 
-def generate(prompt: str, think: bool = False):
-
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": prompt}
-    ]
-
+def generate(messages, think):
     while True:
 
         response = httpx.post(

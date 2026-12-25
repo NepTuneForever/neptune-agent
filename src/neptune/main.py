@@ -4,8 +4,14 @@ def main():
     print("Neptune Agent Working!")
 
     prompt = input("Olá, seja bem vindo: ")
+    think = int(input("Deseja ativar thinking mode? [0] - Não; [1] - Sim: "))
+
+    if think <= 0:
+        think = False
+    if think >= 1:
+        think = True
     
-    res = generate(prompt)
+    res = generate(prompt, think)
     print(res)
 
 if __name__ == "__main__":

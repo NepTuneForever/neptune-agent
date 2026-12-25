@@ -1,5 +1,6 @@
 import httpx
 from neptune.tools import *
+from neptune.SYSTEM_PROMPT import SYSTEM_PROMPT
 
 FUNCOES = {
     "web-search": web_search,
@@ -22,61 +23,49 @@ TOOLS = [
     }
 ]
 
-
-def generate(prompt: str, think: bool):
-    if not think:
-        think = False
+def generate(prompt: str, think: bool = False):
 
     messages = [
-        {
-            "role": "system",
-            "content": "Quando receber resultados de pesquisas, interprete as informações e responda ao usuário de forma natural. Não apenas copie os resultados."
-        },
+        {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": prompt}
     ]
 
-    response = httpx.post(
-        "http://localhost:11434/api/chat",
-        json={
-            "model": "huihui_ai/qwen3-abliterated:8b",
-            "messages": messages,
-            "tools": TOOLS,
-            "think": think,
-            "stream": False
-        },
-        timeout=120
-    )
-
-    message = response.json()["message"]
-
-    if message.get("tool_calls"):
-        print("Tool chamada!")
-
-        messages.append(message)
-
-        call = message["tool_calls"][0]
-
-        func = FUNCOES[call["function"]["name"]]
-        args = call["function"]["arguments"]
-
-        resultado = func(**args)
-
-        messages.append({
-            "role": "tool",
-            "tool_name": call["function"]["name"],
-            "content": str(resultado)
-        })
+    while True:
 
         response = httpx.post(
             "http://localhost:11434/api/chat",
             json={
                 "model": "huihui_ai/qwen3-abliterated:8b",
                 "messages": messages,
+                "tools": TOOLS,
+                "think": think,
                 "stream": False
             },
             timeout=120
         )
 
-        return response.json()["message"]["content"]
+        message = response.json()["message"]
 
-    return message["content"]
+        messages.append(message)
+
+        tool_calls = message.get("tool_calls")
+
+        if not tool_calls:
+            return message["content"]
+
+        print("Tool chamada!")
+
+        for call in tool_calls:
+
+            name = call["function"]["name"]
+            args = call["function"]["arguments"]
+
+            func = FUNCOES[name]
+
+            resultado = func(**args)
+
+            messages.append({
+                "role": "tool",
+                "tool_name": name,
+                "content": str(resultado)
+            })
